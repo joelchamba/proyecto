@@ -1,4 +1,4 @@
-name: Pruebas Django
+name: Pruebas Django y navegador
 on:
   push:
   pull_request:
@@ -10,6 +10,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m pip install -r requirements.txt
-      - run: python manage.py check
-      - run: python manage.py test cultivos
+      - name: Instalar Django y Playwright
+        run: python -m pip install -r requirements.txt playwright
+      - name: Instalar Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Verificar configuración Django
+        run: python manage.py check
+      - name: Ejecutar pruebas unitarias
+        run: python manage.py test cultivos
+      - name: Preparar base de datos
+        run: python manage.py migrate
+      - name: Iniciar servidor Django
+        run: |
+          nohup python manage.py runserver 127.0.0.1:8000 > server.log 2>&1 &
+          echo $! > server.pid
+      - name: Ejecutar pruebas en Chromium
+        run: python scripts/prueba_navegador.py
+      - name: Guardar captura del navegador
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: huerto-escolar-browser-screenshot
+          path: huerto-escolar-browser.png
+          if-no-files-found: ignore
